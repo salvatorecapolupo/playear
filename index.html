@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Calendario diviso</title>
+<meta name="claude:search" content="Grafico animato e psichedelico dei giorni dell’anno letti come divisione gg/mm. Ogni giorno misura una grandezza astrusa diversa (umore, virtù e altre supercazzole). Si può cambiare tra divisione reale, intera e resto. In fondo una breve nota sul vero significato matematico.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:light dark;--bg:#f5f1fc;--fg:#1c1233;--card:#fff;--mut:#5a4d78;--bd:#d8cdee;--acc:#b0138c;--accfg:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0718;--fg:#f1e9ff;--card:#170d2b;--mut:#b6a6d6;--bd:#33224f;--acc:#ff5fd2;--accfg:#1a0630}}
+:root[data-theme="dark"]{--bg:#0d0718;--fg:#f1e9ff;--card:#170d2b;--mut:#b6a6d6;--bd:#33224f;--acc:#ff5fd2;--accfg:#1a0630}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Georgia,"Times New Roman",serif}
+main{max-width:940px;margin:0 auto;padding:20px 16px 44px}
+h1{font:italic 700 clamp(1.8rem,5vw,2.8rem)/1.05 Georgia,serif;margin:.2em 0 .1em;letter-spacing:-.02em}
+h2{font:700 1.15rem/1.2 Georgia,serif;margin:1.5em 0 .4em}
+.sub{color:var(--mut);margin:0 0 12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.seg button,.seg select{font:inherit;font-size:.9rem;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:999px;padding:5px 13px;cursor:pointer;min-height:2.6rem}
+.seg select{-webkit-appearance:none;appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.seg button:focus-visible,.seg select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.stage{border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:#0b0614}
+canvas{display:block;width:100%;height:min(62vw,420px);min-height:290px;touch-action:pan-y}
+.ro{margin:10px 0 0;font-size:1.05rem}
+.ro small{display:block;color:var(--mut);font-size:.9rem;min-height:1.4em}
+ul{padding-left:1.1em;margin:.3em 0}
+li{margin:.35em 0;max-width:70ch}
+.fx{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:1px 5px}
+</style>
+</head>
+<body>
+<main>
+<h1>Calendario diviso</h1>
+<p class="sub" id="sub"></p>
+<div class="seg" role="group" aria-label="Tipo di divisione">
+<button data-m="r" aria-pressed="true">reale d/m</button>
+<button data-m="q" aria-pressed="false">intera d//m</button>
+<button data-m="m" aria-pressed="false">resto d mod m</button>
+</div>
+<div class="seg" role="group" aria-label="Anno e riproduzione">
+<select id="year" aria-label="Anno"></select>
+<button id="play" type="button" aria-pressed="false">▶ suona l’anno</button>
+</div>
+<div class="stage"><canvas id="cv" role="img" aria-label="Curva animata dei giorni dell’anno, ogni giorno con una grandezza diversa"></canvas></div>
+<p class="ro"><b id="today"></b><small id="hov"></small></p>
+
+<h2>Ha senso?</h2>
+<ul>
+<li><b>No.</b> È uno scherzo, scritto il 14/12/2026 con qualche linea di febbre. Valori non validati clinicamente.</li>
+<li><b>Come si fa.</b> <span class="fx">gg/mm/aaaa</span> diventa <span class="fx">d/m/y</span>. Il grafico mostra <span class="fx">d/m</span> (diviso 31). Ogni giorno ha il suo nome: umore il 14/12, virtù il 15/12, poi tutto inventato.</li>
+<li><b>Il suono.</b> Il tasto ▶ legge la curva come melodia: l’asse x è il tempo (scorrono i giorni), l’asse y la frequenza (110–880 Hz).</li>
+<li><b>La doppia divisione.</b> <span class="fx">(d/m)/y = d/(m·y)</span> e <span class="fx">d/(m/y) = d·y/m</span>: stessa curva, scala diversa (×y²). In intera, la prima dà sempre 0 e la seconda divide per zero. Oggi: <span id="live"></span>.</li>
+<li><b>La parte seria.</b> La divisione non è associativa, e <span class="fx">d = q·m + r</span> (quoziente e resto) è la divisione euclidea.</li>
+</ul>
+</main>
+<script>
+const WORDS="umore,virtù,mentalità,carica sociale,flogisto interiore,pigrizia vettoriale,entropia da lunedì,grinta quantistica,saudade da divano,spirito di patata,ardimento condominiale,tenerezza algebrica,ipocondria fotonica,brio topologico,malinconia al forno,vigore da cuscino,fantasia ortogonale,cattiveria biodegradabile,appetito metafisico,sbadiglio frattale,coraggio al sugo,ironia sismica,sarcasmo di serie B,nostalgia in beta,rabbia al dente,carisma wireless,sonnolenza iperbolica,tatto stocastico,svogliatezza cubica,euforia in saldo,placidità binaria,fervore da chiosco,orgoglio lombare,goffaggine armonica,lungimiranza di pianerottolo,ottimismo scaduto,furbizia a vapore,dolcezza modulare,ostinazione magnetica,gaiezza polinomiale,nervosismo da ascensore,leggerezza di bronzo,pudore asincrono,loquacità frigorifera,eleganza di scorta,sfrontatezza tiepida,malizia pastorizzata,indolenza sinusoidale,impeto a rate,serenità a noleggio,curiosità in garanzia,vanità isometrica,spigliatezza cartonata,cinismo al limone,fiducia riciclabile,tempra da fermacarte,gentilezza a gettoni,apatia gassosa,scaltrezza in pigiama,vivacità muffin,bonomia nucleare,ritrosia da tinello,impazienza lunare,calma bollita,fierezza senza cavo,giovialità olografica,testardaggine liquida,sprint emotivo da lavatrice,tristezza in 4K,baldanza scontata,dolcevita cognitiva,stoicismo tascabile,estro da bar,burbanza carsica,tremore elegante,spavalderia rinfrescante,accidia premium,vitalismo da stagnola,schiettezza al vapore,remissività glaciale,flemma turbo,prontezza di ricotta,sdegno ecologico,ardore decaffeinato,sagacia da tutorial,allegria ricaricabile,mestizia pieghevole,scetticismo croccante,estroversione in ritardo,pacatezza a strati,gagliardia sintetica,melanconia da sala d’attesa,intraprendenza di marzapane,timidezza esponenziale,irruenza lessicale,mitezza da piumone,protervia matematica,grazia da mestolo,spensieratezza tridimensionale,mordente di gelatina,cocciutaggine da modem,tracotanza simpatica,lucidità di nebbia,struggimento brevettato,vena poetica a scoppio,passionalità semi-lavorata,solidità liquida,rigore d’agosto,stravaganza da bancomat,ilarità riciclata,smania da ombrellone,fermezza gommosa,bizzarria al neon,voglia di vento,perspicacia ruvida,tepore sintattico,vigilanza da gatto,aplomb da cipolla,cupezza vitaminica,ebbrezza da cruscotto,sussiego a pois,magnanimità alata,patema d’autunno,lazzo ponderato,gravità in sconto,buonumore ferroviario,impertinenza zen,verve tascabile,ruvidezza dolce,serafismo da supermercato,tono muscolare dell’anima,insofferenza in crema,sottigliezza a lunga conservazione,agilità da bradipo,prudenza da zainetto,bollore amletico,maestà da peluche,solerzia al quadrato,civetteria algoritmica,disincanto da cavolfiore,tracotanza da pantofola,equilibrio da funambolo ubriaco,mansuetudine al neon,impavidità da sondaggio,rassegnazione in HD,slancio condizionato,cortesia in rima,fosforescenza interiore,rotondità morale,sbruffoneria lieve,ritmo cardio-lunare,ingenuità certificata,intuito da piccione,freddezza da frigo,effervescenza d’archivio,riflessività a tempo,trasporto da tram,vigoria di cartapesta,tolleranza a bassa quota,esuberanza in scatola,sobrietà da fiera,cupidigia lieve,dignità in disuso,impeto di mollica,svagatezza trigonometrica,fervida noia,benevolenza bipede,grettezza gentile,ardire di lana,pigro furore,tenacia da gomma da masticare,sfinimento allegro,grazia terrestre,orgoglio da balcone,scioltezza di burro,umorismo di ghiaia,sprezzatura da ufficio,voluttà di biscotto,severità in pantofole,luminosità ruvida,bramosia da catalogo,saggezza da frigobar,ambascia in tinta unita,affabilità di gesso,turbolenza dolce,fierezza ai ferri,bonaccia interiore,delirio d’ordinanza,mansione di sogno,zelo da lampione,arguzia di sabbia,tracotanza a scoppio ritardato,nobiltà da lavagna,lentezza esplosiva,sprezzo gentile,languore turbinoso,determinazione al finocchio,civiltà del divano,fremito da cassetto,brillantezza da muffa,slancio da lasagna,imperturbabilità di porcellana,sentimento di scorta,grinta da carciofo,afflato di sughero,ritegno elastico,temerarietà di quartiere,dolcezza a spigoli,cipiglio gentile,entusiasmo a corrente alternata,furore da pigiama,ritrosia lunare,ottusità lucida,giocondità da lampadario,autostima a rate,sdegno di velluto,impeto in surgelato,carica da orologio,acume di cartone,lietezza caotica,malumore pastello,vigore di stagnola,tempra da bignè,frenesia da fermata,sicurezza gommata,cordialità senza fili,riserbo a vapore,brama di tisana,coraggio d’asfalto,pazienza da lichene,veemenza di cioccolata,eleganza di gomitolo,stizza ben cotta,sapienza da tinello,vitalità marmorea,irrequietezza da ricotta,benessere sintetico,solennità in miniatura,fermento da cantina,spirito di cipria,arroganza in pillole,tenerezza da bollitore,scatto felino di cartone,rancore decorativo,esaltazione senza glutine,cautela di velluto,festosità in scatola,pensosità da pozzanghera,lena settembrina,distacco ben stirato,ciarla interiore,stoltezza elegante,sveltezza da lumaca,timbro emotivo,pathos da lampadina,euforia lessicale,rigidità danzante,cuore di polistirolo,stupore di scorta,mondanità al sapone,indole da carillon,vena di zucchero,inquietudine a righe,trasalimento morbido,lealtà da cassapanca,fantasticheria a nolo,temperamento al pistacchio,sapore di stoicismo,tonicità ipotetica,agio da poltrona,sentimento al cubo,ardire da pantofolaio,bellicosità ovattata,grazia di lavello,calore di sottovuoto,gioia sghemba,fatalismo da ombrello,pettegolezzo ontologico,bonarietà grezza,ebbrezza di giovedì,stoltezza di velluto,estasi da fotocopia,tristezza portatile,brio da frigorifero,tormento in saldo,orgoglio ibrido,lucentezza d’intenti,fervore da scaffale,ilarità di cuscino,clemenza a gettone,ferocia da peluche,quiete in subbuglio,premura di ferro,estro d’ombrello,sconforto a energia solare,sentore di gloria,cocciutaggine alata,timore reverenziale al forno,lampo di buonsenso,sfinge domestica,incanto da bancarella,scherno di cotone,vena da cantautore,lena da bollicina,tedio in 3D,impavido tepore,gaudio a vapore,ritrosia di burro,fantasia da condominio,cuore di rabarbaro,capriccio di platino,tenerezza a pressione,fierezza da tostapane,dolore di facciata,esultanza minima,vigore da dispensa,bramosia di tramonto,svagatezza in doppia fila,lampo di sciatteria,serafica furia,apprensione da ficus,genialità a metà,rigoglio da calzino,nostalgia di prezzo,risolutezza al forno,schiettezza di fagiolo,ardimento tascabile,affanno da dado,ghiribizzo di serie,grandezza d’animo condizionata,sdegno da ruote,gaiezza di balcone,tracotanza in vestaglia,empatia a tempo determinato,slancio da bicicletta,mestizia al pomodoro,nobiltà d’intenti scaduti,brillio d’asilo,sapidità emotiva,impazienza di forno,fiero abbiocco,tumulto da tinello,agio da divano ortogonale,pensiero a righe,sensibilità da ciabatta,furia da lenticchia,incedere da pinguino,vena da zucchina,furbizia a sei zampe,sentimento al ragù,dignità da tapparella,estro al gorgonzola,clima interiore,malinconia in sconto,bollicina d’ardore,rotta del cuore,tilt sentimentale,eroismo da pianerottolo,trepidazione da fax,imperio da zerbino,lustro da carrello,sbalzo di glicemia poetica,furor di cartellino,brivido da schedario,mansuetudine a pois,vertigine d’agenda,estro finale,stupidera di gala,saggezza di fine anno,ultimo respiro del calendario".split(",");
+
+const now=new Date(),CY=now.getFullYear(),TD=now.getDate(),TM=now.getMonth()+1;
+const pad=n=>String(n).padStart(2,"0");
+const MODES={r:x=>x.r/31,q:x=>x.q/31,m:x=>x.f};
+const STEP=.12,freq=v=>110*2**(Math.round(v*36)/12);
+let Y,days,N,i1412,ti,vals,mode="r",hov=-1,t0=null,introDone=false;
+let ac=null,playStart=0,playIdx=-1,playing=false;
+const word=i=>WORDS[((i-i1412)%N+N)%N%WORDS.length];
+const fmt=v=>Number(v.toPrecision(4)).toString().replace(".",",");
+const $=id=>document.getElementById(id);
+const line=i=>`${pad(days[i].d)}/${pad(days[i].m)} · ${word(i)} = ${Math.round(vals[i]*100)}%`;
+
+function readout(){
+  $("today").textContent=ti>=0?"Oggi, "+line(ti):"Anno "+Y+" · "+N+" giorni";
+  $("hov").textContent=hov>=0?line(hov):"Sfiora il grafico per scoprire cosa misura ogni altro giorno.";
+}
+function build(year){
+  Y=year;days=[];
+  for(let dt=new Date(Y,0,1);dt.getFullYear()===Y;dt.setDate(dt.getDate()+1)){
+    const d=dt.getDate(),m=dt.getMonth()+1,r=d/m;
+    days.push({d,m,r,q:Math.floor(r),f:(d%m)/m});
+  }
+  N=days.length;i1412=days.findIndex(x=>x.d===14&&x.m===12);
+  ti=Y===CY?days.findIndex(x=>x.d===TD&&x.m===TM):-1;
+  vals=days.map(MODES[mode]);t0=null;hov=-1;introDone=false;
+  $("sub").textContent=`Dal 01/01/${Y} al 31/12/${Y}, ogni data è una divisione e ogni giorno misura una grandezza diversa dell’anima.`;
+}
+function stop(){
+  if(ac){try{ac.close()}catch(e){}ac=null}
+  playing=false;playIdx=-1;introDone=true;
+  $("play").setAttribute("aria-pressed","false");$("play").textContent="▶ suona l’anno";
+  if(hov!==-1){hov=-1;readout()}
+}
+function play(){
+  stop();
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  ac=new AC();if(ac.state==="suspended")ac.resume();
+  playStart=ac.currentTime+.08;
+  days.forEach((_,i)=>{
+    const o=ac.createOscillator(),g=ac.createGain(),t=playStart+i*STEP;
+    o.type="triangle";o.frequency.value=freq(vals[i]);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(.16,t+.012);
+    g.gain.exponentialRampToValueAtTime(.0001,t+STEP*.98);
+    o.connect(g).connect(ac.destination);
+    o.start(t);o.stop(t+STEP);
+  });
+  playing=true;playIdx=-1;
+  $("play").setAttribute("aria-pressed","true");$("play").textContent="■ ferma";
+}
+$("play").onclick=()=>playing?stop():play();
+
+const sel=$("year");
+for(let y=CY-25;y<=CY+25;y++)sel.add(new Option(y));
+sel.value=CY;
+sel.onchange=()=>{stop();build(+sel.value);readout()};
+build(CY);
+document.querySelectorAll(".seg button[data-m]").forEach(b=>b.onclick=()=>{
+  stop();mode=b.dataset.m;vals=days.map(MODES[mode]);t0=null;hov=-1;introDone=false;
+  document.querySelectorAll(".seg button[data-m]").forEach(o=>o.setAttribute("aria-pressed",o===b));
+  readout();
+});
+$("live").textContent=`(d/m)/y = ${fmt(TD/TM/CY)}, d/(m/y) = ${fmt(TD*CY/TM)}`;
+readout();
+
+const cv=$("cv"),ctx=cv.getContext("2d"),L=46,R=14,T=22,B=32;
+let W=0,H=0,dpr=1;
+function size(){dpr=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr}
+addEventListener("resize",size);size();
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MON=["Gen","Feb","Mar","Apr","Mag","Giu","Lug","Ago","Set","Ott","Nov","Dic"];
+function idxAt(e){const r=cv.getBoundingClientRect(),pw=W-L-R;return Math.max(0,Math.min(N-1,Math.round((e.clientX-r.left-L)/pw*(N-1))))}
+cv.addEventListener("pointermove",e=>{if(playing)return;const i=idxAt(e);if(i!==hov){hov=i;readout()}});
+cv.addEventListener("pointerleave",()=>{if(playing)return;hov=-1;readout()});
+
+function frame(ts){
+  if(t0===null)t0=ts;
+  const t=reduce?0:(ts-t0)/1000,c=ts/1000;
+  if(playing&&ac){
+    const i=Math.floor((ac.currentTime-playStart)/STEP);
+    if(i>=0&&i!==playIdx){playIdx=i;if(i>=N)stop();else{hov=i;readout()}}
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.globalCompositeOperation="source-over";
+  ctx.fillStyle="#0b0614";ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation="lighter";
+  for(let k=0;k<3;k++){
+    const a=(reduce?0:c)*.25+k*2.1,cx=W*(.5+.38*Math.cos(a)),cy=H*(.5+.38*Math.sin(a*1.3));
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*.55);
+    g.addColorStop(0,`hsla(${((reduce?0:c)*30+k*120)%360},90%,45%,.22)`);g.addColorStop(1,"hsla(0,0%,0%,0)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  }
+  ctx.globalCompositeOperation="source-over";
+  const pw=W-L-R,ph=H-T-B,X=i=>L+pw*i/(N-1),Yp=v=>T+ph*(1-v);
+  ctx.font="12px ui-monospace,Menlo,monospace";ctx.lineWidth=1;
+  ctx.strokeStyle="rgba(255,255,255,.14)";ctx.fillStyle="rgba(255,255,255,.7)";ctx.textAlign="right";
+  [0,.5,1].forEach(v=>{ctx.beginPath();ctx.moveTo(L,Yp(v));ctx.lineTo(W-R,Yp(v));ctx.stroke();ctx.fillText(String(v).replace(".",","),L-6,Yp(v)+4)});
+  ctx.textAlign="center";
+  days.forEach((x,i)=>{if(x.d===1){const px=X(i);ctx.beginPath();ctx.moveTo(px,T);ctx.lineTo(px,T+ph);ctx.stroke();if(W>520||x.m%2===1)ctx.fillText(MON[x.m-1],px+12,H-12)}});
+  ctx.save();ctx.translate(12,T+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText("valore",0,0);ctx.restore();
+  ctx.textAlign="right";ctx.fillText("giorno dell’anno",W-R,H-2);
+
+  let last;
+  if(playing){
+    last=Math.max(0,playIdx);
+  }else{
+    const prog=introDone?1:(reduce?1:Math.min(1,t/2.5));
+    if(prog>=1)introDone=true;
+    last=Math.floor((N-1)*prog);
+  }
+  const hue=(reduce?0:c)*45;
+  const g=ctx.createLinearGradient(L,0,W-R,0);
+  for(let k=0;k<=8;k++)g.addColorStop(k/8,`hsl(${(hue+k*50)%360},100%,62%)`);
+  ctx.strokeStyle=g;ctx.lineWidth=3.5;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.shadowColor="rgba(255,120,255,.8)";ctx.shadowBlur=12;
+  ctx.beginPath();
+  for(let i=0;i<=last;i++){
+    const w=reduce?0:Math.sin(i*.13+c*2.2)*2.2,px=X(i),py=Yp(vals[i])+w;
+    i?ctx.lineTo(px,py):ctx.moveTo(px,py);
+  }
+  ctx.stroke();ctx.shadowBlur=0;
+
+  const mark=(i,label)=>{
+    const px=X(i),py=Yp(vals[i]),p=reduce?0:Math.sin(c*4);
+    ctx.setLineDash([4,5]);ctx.strokeStyle="rgba(255,255,255,.7)";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(px,T);ctx.lineTo(px,T+ph);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=`hsla(${hue%360},100%,65%,.3)`;ctx.beginPath();ctx.arc(px,py,11+4*p,0,6.283);ctx.fill();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px,py,4.5,0,6.283);ctx.fill();
+    const right=px<W/2;ctx.textAlign=right?"left":"right";
+    ctx.fillText(label,px+(right?8:-8),Math.max(T+12,Math.min(T+ph-6,py-14)));
+  };
+  if(ti>=0&&last>=ti)mark(ti,"oggi: "+word(ti));
+  if(hov>=0&&hov!==ti)mark(hov,word(hov));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
